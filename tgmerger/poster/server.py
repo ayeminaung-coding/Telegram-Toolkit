@@ -14,7 +14,10 @@ from tgmerger.poster.service import PosterService
 INSTRUCTIONS = """Posts videos from this computer to Telegram channels and groups through the
 owner's bot. The bot must be an admin with 'Post messages' in a channel, or a member allowed to
 send media in a group. Save chats once with add_chat, then refer to them by that short name.
-Captions are Telegram HTML: the title is shown in bold, then the description."""
+Captions are Telegram HTML: the title is shown in bold, then the description.
+In a group with Topics turned on, create_topic makes a topic (the bot needs 'Manage topics')
+and post_video's topic argument posts into it. Bots can't list a group's topics from
+Telegram, so list_topics shows only topics made with create_topic or saved with add_topic."""
 
 
 def _none(s: str) -> str | None:
@@ -56,13 +59,40 @@ def create_server(get_service: Callable[[], PosterService], lifespan=None) -> MC
         return await run(lambda s: _async(s.remove_chat(name)))
 
     @mcp.tool()
+    async def create_topic(chat: str, title: str) -> dict:
+        """Create a topic in a group that has Topics turned on, and remember it.
+
+        chat: a saved short name, @username, t.me link, chat ID or private post link.
+        title: the topic's name, up to 128 characters.
+        The bot must be an admin with 'Manage topics'. Returns topic_id and a link.
+        """
+        return await run(lambda s: s.create_topic(chat, title))
+
+    @mcp.tool()
+    async def add_topic(chat: str, topic: str) -> dict:
+        """Remember a topic that already exists, so post_video can use it by title.
+
+        topic: the topic's ID, or a link from 'Copy link' on the topic or on a message in it
+        (like https://t.me/c/1234567890/45 or https://t.me/c/1234567890/45/67).
+        """
+        return await run(lambda s: s.add_topic(chat, topic))
+
+    @mcp.tool()
+    async def list_topics(chat: str) -> list[dict]:
+        """List the topics known for a group: ones made with create_topic or saved with
+        add_topic. Telegram doesn't let bots list every topic in a group."""
+        return await run(lambda s: s.list_topics(chat))
+
+    @mcp.tool()
     async def post_video(chat: str, video_path: str, ctx: Context, title: str = "",
                          description: str = "", silent: bool = False,
-                         as_document: bool = False) -> dict:
+                         as_document: bool = False, topic: str = "") -> dict:
         """Upload a video file from this computer and post it with a caption.
 
         chat: a saved short name, @username, t.me link, chat ID or private post link.
         video_path: absolute path to the video file.
+        topic: in a group with Topics, the topic to post in: a known topic's title (see
+        list_topics), its ID, or its link. Leave empty for no topic / General.
         title: shown in bold on the first line (plain text).
         description: shown under the title; may use <b>, <i>, <u>, <a href="...">.
         Title plus description must fit in 1024 visible characters.
@@ -81,7 +111,7 @@ def create_server(get_service: Callable[[], PosterService], lifespan=None) -> MC
 
         return await run(lambda s: s.post_video(chat, video_path, _none(title),
                                                 _none(description), silent, as_document,
-                                                progress))
+                                                progress, _none(topic)))
 
     @mcp.tool()
     async def edit_post(chat: str, message_id: int, title: str = "",

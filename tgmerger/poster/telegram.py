@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 import logging
+import secrets
 from pathlib import Path
 
 from telethon import TelegramClient, errors, functions, types, utils
 
 from tgmerger.poster import PosterError
-from tgmerger.poster.service import ADMIN_HINT, UploadProgress
+from tgmerger.poster.service import ADMIN_HINT, TOPICS_HINT, UploadProgress
 from tgmerger.poster.text import ChatInfo, ChatRef
 
 log = logging.getLogger(__name__)
@@ -99,7 +100,8 @@ class TelethonPoster:
 
     async def send_video(self, chat_id: int, path: Path, caption: str, duration: float,
                          width: int, height: int, thumb: Path | None, as_document: bool,
-                         silent: bool, progress: UploadProgress | None) -> int:
+                         silent: bool, progress: UploadProgress | None,
+                         topic_id: int | None = None) -> int:
         attrs = [types.DocumentAttributeVideo(duration=duration, w=width, h=height,
                                               supports_streaming=True)]
         entity = await self._entity(chat_id)
@@ -108,10 +110,43 @@ class TelethonPoster:
                 entity, str(path), caption=caption, parse_mode="html", silent=silent,
                 thumb=str(thumb) if thumb else None, force_document=as_document,
                 supports_streaming=not as_document, attributes=None if as_document else attrs,
-                progress_callback=progress))
+                progress_callback=progress, reply_to=topic_id))
         except _CANT_POST:
             raise PosterError(f"The bot can't post in that chat. {ADMIN_HINT}") from None
+        except errors.TopicDeletedError:
+            raise PosterError(f"Topic {topic_id} was deleted.") from None
         return msg.id
+
+    async def create_topic(self, chat_id: int, title: str) -> int:
+        entity = await self._entity(chat_id)
+        try:
+            updates = await self._retry(lambda: self.client(
+                functions.messages.CreateForumTopicRequest(
+                    peer=entity, title=title, random_id=secrets.randbits(63))))
+        except errors.ChannelForumMissingError:
+            raise PosterError(f"That group doesn't have topics turned on. {TOPICS_HINT}") from None
+        except (errors.ChatAdminRequiredError, errors.ChatWriteForbiddenError,
+                errors.RightForbiddenError):
+            raise PosterError(f"The bot isn't allowed to create topics there. {TOPICS_HINT}"
+                              ) from None
+        for update in getattr(updates, "updates", None) or []:
+            msg = getattr(update, "message", None)
+            if isinstance(getattr(msg, "action", None), types.MessageActionTopicCreate):
+                return msg.id
+        raise PosterError("Telegram created the topic but didn't return its ID. Copy the "
+                          "topic's link and save it with add_topic.")
+
+    async def topic_title(self, chat_id: int, topic_id: int) -> str:
+        entity = await self._entity(chat_id)
+        try:
+            res = await self._retry(lambda: self.client(
+                functions.messages.GetForumTopicsByIDRequest(peer=entity, topics=[topic_id])))
+        except errors.ChannelForumMissingError:
+            raise PosterError(f"That group doesn't have topics turned on. {TOPICS_HINT}") from None
+        for topic in getattr(res, "topics", None) or []:
+            if isinstance(topic, types.ForumTopic) and topic.id == topic_id:
+                return topic.title
+        raise PosterError(f"There's no topic {topic_id} in that group, or it was deleted.")
 
     async def edit_caption(self, chat_id: int, message_id: int, caption: str) -> None:
         try:

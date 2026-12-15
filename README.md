@@ -226,7 +226,15 @@ For a **private channel**, use a link to any of its posts (right-click a post �
 **Copy Post Link**, like `https://t.me/c/1234567890/5`) or its ID (`-1001234567890`).
 
 **Tools the agent gets:** `add_chat`, `list_chats`, `remove_chat`, `post_video`,
-`edit_post`, `delete_post`, `list_posts`.
+`edit_post`, `delete_post`, `list_posts`, `create_topic`, `add_topic`, `list_topics`.
+
+**Groups with topics.** Turn on **Topics** in the group's settings and make the bot an admin
+with **Manage topics**. Then you can ask, for example:
+> Create a topic "Episode 1" in forum, then post /home/me/videos/ep1.mp4 into it.
+
+Telegram doesn't let bots list a group's topics. The agent knows the topics it created,
+plus any you give it with a topic link (**Copy link** on the topic, like
+`https://t.me/c/1234567890/45`) through `add_topic`.
 
 **Limits:** title plus description up to 1024 characters; files up to `MAX_UPLOAD_MB`
 (default 1950 MB); no scheduled posts (Telegram doesn't allow bots to schedule); the bot
@@ -293,7 +301,7 @@ with "Post messages", then ask again.
 
 **Commands:** `/help` လမ်းညွှန် · `/language` ဘာသာစကား · `/merge` ပေါင်းမယ် · `/list` စောင့်နေတဲ့ ဗီဒီယိုများ · `/cancel` ရပ်မယ်/ဖျက်မယ် · `/status` အခြေအနေ · `/myid` ကိုယ့် ID · `/allow` `/deny` `/users` (admin အတွက်)
 
-**AI agent နဲ့ ဗီဒီယိုတင်ခြင်း (MCP):** bot ကို channel မှာ admin ("Post messages") အဖြစ် ထည့်ပါ၊ `pip install ".[mcp]"` run ပြီး အပေါ်က "Post videos with an AI agent (MCP)" အပိုင်းအတိုင်း ချိတ်ပါ။ ပြီးရင် agent ကို ဗီဒီယိုဖိုင်၊ ခေါင်းစဉ်နဲ့ ဖော်ပြချက်ပေးပြီး channel/group ထဲ တင်ခိုင်းလို့ရပါတယ်။
+**AI agent နဲ့ ဗီဒီယိုတင်ခြင်း (MCP):** bot ကို channel မှာ admin ("Post messages") အဖြစ် ထည့်ပါ၊ `pip install ".[mcp]"` run ပြီး အပေါ်က "Post videos with an AI agent (MCP)" အပိုင်းအတိုင်း ချိတ်ပါ။ ပြီးရင် agent ကို ဗီဒီယိုဖိုင်၊ ခေါင်းစဉ်နဲ့ ဖော်ပြချက်ပေးပြီး channel/group ထဲ တင်ခိုင်းလို့ရပါတယ်။ Topics ဖွင့်ထားတဲ့ group မှာ bot ကို "Manage topics" admin ပေးထားရင် topic အသစ်ဖွင့်ခိုင်းပြီး အဲ့ topic ထဲ တင်ခိုင်းလို့ရပါတယ်။
 
 ## License
 

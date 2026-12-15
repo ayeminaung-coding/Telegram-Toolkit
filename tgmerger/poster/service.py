@@ -13,7 +13,8 @@ from tgmerger.media.probe import probe
 from tgmerger.poster import PosterError
 from tgmerger.poster.store import PosterStore
 from tgmerger.poster.text import (
-    ChatInfo, ChatRef, build_caption, check_caption, parse_chat_ref, post_link,
+    ChatInfo, ChatRef, build_caption, check_caption, parse_chat_ref, parse_topic_ref, post_link,
+    topic_link,
 )
 
 log = logging.getLogger(__name__)
@@ -24,6 +25,10 @@ IMAGE_CODECS = frozenset({"mjpeg", "png", "bmp", "webp", "tiff", "jpegls"})
 
 ADMIN_HINT = ("Add it as an admin with 'Post messages' (channel) "
               "or let it send media (group).")
+TOPICS_HINT = ("Turn on Topics in the group's settings and make the bot an admin with "
+               "'Manage topics'.")
+GENERAL_TOPIC = 1  # the forum's built-in General topic: post there without a topic
+TOPIC_TITLE_LIMIT = 128
 
 
 class PosterTelegram(Protocol):
@@ -34,12 +39,19 @@ class PosterTelegram(Protocol):
 
     async def send_video(self, chat_id: int, path: Path, caption: str, duration: float,
                          width: int, height: int, thumb: Path | None, as_document: bool,
-                         silent: bool, progress: UploadProgress | None) -> int:
-        """Send the video and return the new message's ID."""
+                         silent: bool, progress: UploadProgress | None,
+                         topic_id: int | None = None) -> int:
+        """Send the video (into a forum topic if topic_id is given); return the message ID."""
 
     async def edit_caption(self, chat_id: int, message_id: int, caption: str) -> None: ...
 
     async def delete(self, chat_id: int, message_id: int) -> None: ...
+
+    async def create_topic(self, chat_id: int, title: str) -> int:
+        """Create a forum topic and return its ID."""
+
+    async def topic_title(self, chat_id: int, topic_id: int) -> str:
+        """The topic's title. Raises PosterError if there's no such topic."""
 
 
 def _chat_dict(name: str, info: ChatInfo) -> dict:
@@ -79,6 +91,59 @@ class PosterService:
             raise PosterError(f"No saved chat named {name!r}. See list_chats.")
         return {"removed": name}
 
+    async def _group(self, chat: str) -> ChatInfo:
+        info = await self._chat(chat)
+        if info.kind != "group":
+            raise PosterError(f"{info.title} is a channel. Topics only exist in groups with "
+                              "Topics turned on.")
+        return info
+
+    def _topic_dict(self, info: ChatInfo, topic_id: int, title: str) -> dict:
+        return {"chat": info.title, "chat_id": info.chat_id, "topic_id": topic_id,
+                "title": title, "link": topic_link(info, topic_id)}
+
+    async def create_topic(self, chat: str, title: str) -> dict:
+        title = (title or "").strip()
+        if not title:
+            raise PosterError("Give the topic a title.")
+        if len(title) > TOPIC_TITLE_LIMIT:
+            raise PosterError(f"Topic titles can be at most {TOPIC_TITLE_LIMIT} characters "
+                              f"(this one is {len(title)}).")
+        info = await self._group(chat)
+        topic_id = await self.tg.create_topic(info.chat_id, title)
+        self.store.save_topic(info.chat_id, topic_id, title)
+        return self._topic_dict(info, topic_id, title)
+
+    async def add_topic(self, chat: str, topic: str) -> dict:
+        info = await self._group(chat)
+        ref = parse_topic_ref(topic)
+        if not isinstance(ref, int):
+            raise PosterError("Give the topic's ID or link ('Copy link' on the topic, or on a "
+                              "message inside it).")
+        title = await self.tg.topic_title(info.chat_id, ref)
+        self.store.save_topic(info.chat_id, ref, title)
+        return self._topic_dict(info, ref, title)
+
+    async def list_topics(self, chat: str) -> list[dict]:
+        info = await self._chat(chat)
+        return [self._topic_dict(info, tid, title)
+                for tid, title in self.store.list_topics(info.chat_id)]
+
+    def _topic_id(self, info: ChatInfo, topic: str | None) -> int | None:
+        ref = parse_topic_ref(topic)
+        if ref is None:
+            return None
+        if info.kind != "group":
+            raise PosterError(f"{info.title} is a channel; channels don't have topics.")
+        if isinstance(ref, str):
+            found = self.store.find_topic(info.chat_id, ref)
+            if found is None:
+                raise PosterError(f"No topic named {ref!r} is known in {info.title}. Create it "
+                                  "with create_topic, or save an existing one with add_topic "
+                                  "(its link or ID). See list_topics.")
+            ref = found
+        return None if ref == GENERAL_TOPIC else ref
+
     def _check_file(self, video_path: str) -> Path:
         path = Path(video_path or "")
         if not path.is_absolute():
@@ -96,7 +161,8 @@ class PosterService:
     async def post_video(self, chat: str, video_path: str, title: str | None = None,
                          description: str | None = None, silent: bool = False,
                          as_document: bool = False,
-                         progress: UploadProgress | None = None) -> dict:
+                         progress: UploadProgress | None = None,
+                         topic: str | None = None) -> dict:
         path = self._check_file(video_path)
         caption = build_caption(title, description)
         check_caption(caption)
@@ -108,6 +174,7 @@ class PosterService:
             raise PosterError(f"{path.name} is not a video (it's a picture or audio with a "
                               "cover image).")
         chat_info = await self._chat(chat)
+        topic_id = self._topic_id(chat_info, topic)
         if not await self.tg.can_post(chat_info.chat_id):
             raise PosterError(f"The bot can't post in {chat_info.title}. {ADMIN_HINT}")
         with tempfile.TemporaryDirectory(dir=self.work_dir) as tmp:
@@ -119,10 +186,10 @@ class PosterService:
                 thumb = None
             msg_id = await self.tg.send_video(
                 chat_info.chat_id, path, caption, info.duration, info.video.width,
-                info.video.height, thumb, as_document, silent, progress)
+                info.video.height, thumb, as_document, silent, progress, topic_id)
         self.store.add_post(chat_info.chat_id, msg_id, path.name, caption)
-        return {"chat": chat_info.title, "chat_id": chat_info.chat_id, "message_id": msg_id,
-                "link": post_link(chat_info, msg_id)}
+        return {"chat": chat_info.title, "chat_id": chat_info.chat_id, "topic_id": topic_id,
+                "message_id": msg_id, "link": post_link(chat_info, msg_id, topic_id)}
 
     async def edit_post(self, chat: str, message_id: int, title: str | None,
                         description: str | None) -> dict:

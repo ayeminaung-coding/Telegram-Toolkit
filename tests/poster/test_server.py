@@ -5,7 +5,7 @@ from tests.conftest import make_clip, requires_ffmpeg
 from tgmerger.poster.server import create_server
 
 TOOLS = {"add_chat", "list_chats", "remove_chat", "post_video", "edit_post", "delete_post",
-         "list_posts"}
+         "list_posts", "create_topic", "add_topic", "list_topics"}
 
 
 def text_of(result) -> str:
@@ -78,3 +78,17 @@ async def test_unexpected_telegram_error_is_readable(poster, fake_tg):
                                                       "title": "T"})
     assert result.is_error
     assert "Telegram refused the request" in text_of(result) and "private" in text_of(result)
+
+
+@requires_ffmpeg
+async def test_create_topic_then_post_into_it(poster, fake_tg, tmp_path):
+    clip = make_clip(tmp_path, "ep1.mp4", seconds=1.0)
+    async with Client(create_server(lambda: poster)) as client:
+        made = await client.call_tool("create_topic", {"chat": "-1003", "title": "Episode 1"})
+        assert not made.is_error, text_of(made)
+        result = await client.call_tool("post_video", {"chat": "-1003", "topic": "episode 1",
+                                                       "video_path": str(clip)})
+    assert not result.is_error, text_of(result)
+    made_id = next(tid for tid, t in fake_tg.topics.items() if t == "Episode 1")
+    assert f'"topic_id": {made_id}' in text_of(made).replace("\n", "")
+    assert fake_tg.sent[0]["topic_id"] == made_id

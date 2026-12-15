@@ -59,3 +59,21 @@ def test_reopen_keeps_data(tmp_path):
     assert s.get_chat("drama") == PUB
     assert len(s.list_posts(None, 10)) == 1
     s.close()
+
+
+def test_topics_saved_per_chat_and_found_by_title(store):
+    store.save_topic(-1003, 7, "Trailers")
+    store.save_topic(-1003, 9, "Episode 1")
+    store.save_topic(-1004, 5, "Trailers")
+    assert store.list_topics(-1003) == [(7, "Trailers"), (9, "Episode 1")]
+    assert store.find_topic(-1003, " trailers ") == 7
+    assert store.find_topic(-1004, "Trailers") == 5
+    assert store.find_topic(-1003, "missing") is None
+
+
+def test_topic_resave_updates_title_and_newest_duplicate_wins(store):
+    store.save_topic(-1003, 7, "Old")
+    store.save_topic(-1003, 7, "New")
+    store.save_topic(-1003, 9, "New")
+    assert store.list_topics(-1003) == [(7, "New"), (9, "New")]
+    assert store.find_topic(-1003, "new") == 9

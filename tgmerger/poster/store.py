@@ -1,4 +1,5 @@
-"""SQLite storage for the poster: saved chats (short names) and a log of posts made."""
+"""SQLite storage for the poster: saved chats (short names), known forum topics and a log of
+posts made."""
 
 from __future__ import annotations
 
@@ -25,6 +26,12 @@ CREATE TABLE IF NOT EXISTS posts (
     caption TEXT NOT NULL,
     created_at REAL NOT NULL,
     UNIQUE(chat_id, message_id)
+);
+CREATE TABLE IF NOT EXISTS topics (
+    chat_id INTEGER NOT NULL,
+    topic_id INTEGER NOT NULL,
+    title TEXT NOT NULL,
+    PRIMARY KEY (chat_id, topic_id)
 );
 """
 
@@ -92,6 +99,22 @@ class PosterStore:
             args = (chat_id,)
         sql += " ORDER BY created_at DESC, id DESC LIMIT ?"
         return [PostRow(*r) for r in self._conn.execute(sql, (*args, limit)).fetchall()]
+
+    def save_topic(self, chat_id: int, topic_id: int, title: str) -> None:
+        self._conn.execute(
+            "INSERT OR REPLACE INTO topics (chat_id, topic_id, title) VALUES (?,?,?)",
+            (chat_id, topic_id, title))
+
+    def list_topics(self, chat_id: int) -> list[tuple[int, str]]:
+        return self._conn.execute(
+            "SELECT topic_id, title FROM topics WHERE chat_id = ? ORDER BY topic_id",
+            (chat_id,)).fetchall()
+
+    def find_topic(self, chat_id: int, title: str) -> int | None:
+        """The topic with this title (case ignored); the newest if several share it."""
+        want = title.strip().casefold()
+        found = [tid for tid, t in self.list_topics(chat_id) if t.strip().casefold() == want]
+        return found[-1] if found else None
 
     def close(self) -> None:
         self._conn.close()

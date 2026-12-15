@@ -160,3 +160,56 @@ async def test_long_flood_wait_is_poster_error_without_retry():
         await TelethonPoster(c).send_video(-100, Path("/v.mp4"), "", 1.0, 1, 1, None, False,
                                            False, None)
     assert c.send_file.await_count == 1
+
+
+def forum():
+    return channel(broadcast=False, megagroup=True, username=None)
+
+
+async def test_create_topic_returns_id_from_service_message():
+    c = Client()
+    c.get_entity.return_value = forum()
+    created = types.MessageService(id=45, peer_id=types.PeerChannel(1234567890), date=None,
+                                   action=types.MessageActionTopicCreate(title="Ep 1",
+                                                                         icon_color=0))
+    c.reply = types.Updates(updates=[types.UpdateMessageID(id=45, random_id=1),
+                                     types.UpdateNewChannelMessage(created, 1, 1)],
+                            users=[], chats=[], date=None, seq=0)
+    assert await TelethonPoster(c).create_topic(-1001234567890, "Ep 1") == 45
+    req = c.requests[0]
+    assert isinstance(req, functions.messages.CreateForumTopicRequest) and req.title == "Ep 1"
+
+
+@pytest.mark.parametrize("exc, match", [
+    (errors.ChannelForumMissingError(request=None), "turned on"),
+    (errors.ChatAdminRequiredError(request=None), "Manage topics"),
+])
+async def test_create_topic_errors_are_readable(exc, match):
+    c = Client()
+    c.get_entity.return_value = forum()
+    c.reply = exc
+    with pytest.raises(PosterError, match=match):
+        await TelethonPoster(c).create_topic(-1001234567890, "Ep 1")
+
+
+async def test_topic_title_found_and_missing():
+    c = Client()
+    c.get_entity.return_value = forum()
+    topic = types.ForumTopic(id=45, date=None, peer=types.PeerChannel(1234567890), title="Ep 1",
+                             icon_color=0, top_message=45, read_inbox_max_id=0,
+                             read_outbox_max_id=0, unread_count=0, unread_mentions_count=0,
+                             unread_reactions_count=0, unread_poll_votes_count=0,
+                             from_id=types.PeerUser(1),
+                             notify_settings=types.PeerNotifySettings())
+    c.reply = SimpleNamespace(topics=[topic])
+    assert await TelethonPoster(c).topic_title(-1001234567890, 45) == "Ep 1"
+    c.reply = SimpleNamespace(topics=[types.ForumTopicDeleted(id=46)])
+    with pytest.raises(PosterError, match="no topic 46"):
+        await TelethonPoster(c).topic_title(-1001234567890, 46)
+
+
+async def test_send_video_into_topic_replies_to_it():
+    c = Client()
+    await TelethonPoster(c).send_video(-100, Path("/v.mp4"), "", 1.0, 1, 1, None, False,
+                                       False, None, topic_id=45)
+    assert c.send_file.call_args.kwargs["reply_to"] == 45

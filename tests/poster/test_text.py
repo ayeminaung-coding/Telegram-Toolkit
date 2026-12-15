@@ -65,3 +65,32 @@ def test_post_link():
 def test_description_text_is_never_lost(desc, visible):
     text, _ = tl_html.parse(build_caption(None, desc))
     assert text == visible
+
+
+@pytest.mark.parametrize("ref, expected", [
+    ("", None), (None, None), ("  ", None),
+    ("45", 45),
+    ("https://t.me/c/1234567890/45", 45),
+    ("https://t.me/c/1234567890/45/67", 45),
+    ("t.me/c/1234567890/670?thread=45", 45),
+    ("https://t.me/pubchan/45/67", 45),
+    ("Episode 1", "Episode 1"),
+])
+def test_parse_topic_ref(ref, expected):
+    from tgmerger.poster.text import parse_topic_ref
+    assert parse_topic_ref(ref) == expected
+
+
+def test_parse_topic_ref_link_without_topic():
+    from tgmerger.poster.text import parse_topic_ref
+    with pytest.raises(PosterError, match="Copy link"):
+        parse_topic_ref("https://t.me/c/1234567890")
+
+
+def test_topic_links():
+    from tgmerger.poster.text import ChatInfo, post_link, topic_link
+    forum = ChatInfo(-1001234567890, "Forum", "group", None)
+    assert topic_link(forum, 45) == "https://t.me/c/1234567890/45"
+    assert post_link(forum, 67, 45) == "https://t.me/c/1234567890/45/67"
+    assert post_link(forum, 67) == "https://t.me/c/1234567890/67"
+    assert topic_link(ChatInfo(-4567, "Old", "group", None), 45) is None

@@ -137,3 +137,53 @@ async def test_post_video_rejects_image(poster, fake_tg, tmp_path):
     with pytest.raises(PosterError, match="not a video"):
         await poster.post_video("@pubchan", str(img))
     assert fake_tg.sent == []
+
+
+async def test_create_topic_saves_and_links(poster, fake_tg):
+    result = await poster.create_topic("-1003", "  Episode 1 ")
+    assert ("create_topic", -1003, "Episode 1") in fake_tg.calls
+    assert result["title"] == "Episode 1"
+    assert result["link"] == f"https://t.me/c/3/{result['topic_id']}"
+    assert [t["title"] for t in await poster.list_topics("-1003")] == ["Episode 1"]
+
+
+@pytest.mark.parametrize("chat, title, match", [
+    ("-1003", "", "title"),
+    ("-1003", "x" * 129, "128"),
+    ("@pubchan", "Ep", "channel"),
+])
+async def test_create_topic_refusals(poster, fake_tg, chat, title, match):
+    with pytest.raises(PosterError, match=match):
+        await poster.create_topic(chat, title)
+    assert not any(c[0] == "create_topic" for c in fake_tg.calls)
+
+
+async def test_add_topic_by_link_checks_telegram(poster, fake_tg):
+    result = await poster.add_topic("-1003", "https://t.me/c/3/8/120")
+    assert result["topic_id"] == 8 and result["title"] == "Trailers"
+    with pytest.raises(PosterError, match="no topic 99"):
+        await poster.add_topic("-1003", "99")
+    with pytest.raises(PosterError, match="ID or link"):
+        await poster.add_topic("-1003", "Trailers")
+
+
+@requires_ffmpeg
+async def test_post_video_into_topic(poster, fake_tg, clip):
+    await poster.add_topic("-1003", "8")
+    result = await poster.post_video("-1003", str(clip), topic="TRAILERS")
+    assert fake_tg.sent[0]["topic_id"] == 8
+    assert result["topic_id"] == 8
+    assert result["link"] == f"https://t.me/c/3/8/{result['message_id']}"
+    await poster.post_video("-1003", str(clip), topic="https://t.me/c/3/7")
+    assert fake_tg.sent[1]["topic_id"] == 7
+    await poster.post_video("-1003", str(clip), topic="1")  # General
+    assert fake_tg.sent[2]["topic_id"] is None
+
+
+@requires_ffmpeg
+async def test_post_video_topic_refusals_send_nothing(poster, fake_tg, clip):
+    with pytest.raises(PosterError, match="No topic named"):
+        await poster.post_video("-1003", str(clip), topic="Unknown")
+    with pytest.raises(PosterError, match="channel"):
+        await poster.post_video("@pubchan", str(clip), topic="5")
+    assert fake_tg.sent == []

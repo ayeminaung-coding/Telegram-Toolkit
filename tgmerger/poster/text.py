@@ -82,10 +82,48 @@ def parse_chat_ref(ref: str) -> ChatRef:
                       "or a chat ID like -1001234567890.")
 
 
-def post_link(chat: ChatInfo, message_id: int) -> str | None:
+def parse_topic_ref(ref: str | None) -> int | str | None:
+    """A forum topic: None for no topic, an int for an ID or link, else a title to look up.
+
+    Links: t.me/c/<chat>/<topic>, t.me/c/<chat>/<topic>/<message>, t.me/<user>/<topic>[/<msg>]
+    and the older ...?thread=<topic> form.
+    """
+    raw = (ref or "").strip()
+    if not raw:
+        return None
+    if raw.isdigit():
+        return int(raw)
+    m = _LINK.match(raw)
+    if not m:
+        return raw
+    rest, _, query = m.group(1).partition("?")
+    thread = re.search(r"(?:^|&)thread=(\d+)", query)
+    if thread:
+        return int(thread.group(1))
+    path = rest.strip("/").split("/")
+    i = 2 if path[0] == "c" else 1
+    if len(path) > i and path[i].isdigit():
+        return int(path[i])
+    raise PosterError(f"Can't find a topic in {ref!r}. Use 'Copy link' on the topic, or on a "
+                      "message inside it.")
+
+
+def _base_link(chat: ChatInfo) -> str | None:
     if chat.username:
-        return f"https://t.me/{chat.username}/{message_id}"
+        return f"https://t.me/{chat.username}"
     s = str(chat.chat_id)
     if s.startswith("-100"):
-        return f"https://t.me/c/{s[4:]}/{message_id}"
+        return f"https://t.me/c/{s[4:]}"
     return None
+
+
+def post_link(chat: ChatInfo, message_id: int, topic_id: int | None = None) -> str | None:
+    base = _base_link(chat)
+    if base is None:
+        return None
+    return f"{base}/{topic_id}/{message_id}" if topic_id else f"{base}/{message_id}"
+
+
+def topic_link(chat: ChatInfo, topic_id: int) -> str | None:
+    base = _base_link(chat)
+    return f"{base}/{topic_id}" if base else None
