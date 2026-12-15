@@ -1,8 +1,23 @@
-# Telegram Video Merger Bot
+# Telegram Toolkit
 
-A free, open-source Telegram bot that you run on your own computer. Forward it
-the parts of a video in order, send `/merge`, and it sends back **one full
-video**.
+Free, open-source Telegram tools that you run on your own computer, with your own bot.
+
+| Tool | What it does |
+|---|---|
+| 🔀 **Video merger bot** | Forward it the parts of a video in order, send `/merge`, and it sends back **one full video**. |
+| 🤖 **Channel poster for AI agents (MCP)** | Lets an AI agent such as Claude Code post videos with a title and description to your channels and groups, then edit, delete or list those posts. |
+
+Both use the same bot and the same `.env` settings. Use the merger alone, or add
+the poster later. Setting one up doesn't change the other.
+
+**Contents:** [What you need](#what-you-need) · [Set up the bot](#1-create-your-bot) ·
+[Keep it running](#7-keep-it-running) ·
+[Post videos with an AI agent](#post-videos-with-an-ai-agent-mcp) ·
+[Commands](#commands) · [FAQ](#faq) · [မြန်မာ](#မြန်မာ)
+
+---
+
+## The video merger bot
 
 ```
 You:  [forward part 1] [part 2] ... [finale]     ← the bot reacts 👍 to each
@@ -60,7 +75,7 @@ API stops at 20 MB.
 ### Linux (Ubuntu/Debian)
 ```bash
 sudo apt install python3 python3-venv ffmpeg git
-git clone https://github.com/ayeminaung-coding/Telegram-Video-Merger-Bot.git tgmerger && cd tgmerger
+git clone https://github.com/ayeminaung-coding/Telegram-Toolkit.git telegram-toolkit && cd telegram-toolkit
 python3 -m venv .venv && . .venv/bin/activate
 pip install .
 ```
@@ -68,7 +83,7 @@ pip install .
 ### macOS
 ```bash
 brew install python ffmpeg git
-git clone https://github.com/ayeminaung-coding/Telegram-Video-Merger-Bot.git tgmerger && cd tgmerger
+git clone https://github.com/ayeminaung-coding/Telegram-Toolkit.git telegram-toolkit && cd telegram-toolkit
 python3 -m venv .venv && . .venv/bin/activate
 pip install .
 ```
@@ -131,12 +146,12 @@ login and database stay in `./data`.
 **Linux (systemd).** Create `/etc/systemd/system/tgmerger.service`:
 ```ini
 [Unit]
-Description=Telegram Video Merger Bot
+Description=Telegram Toolkit video merger bot
 After=network-online.target
 
 [Service]
-WorkingDirectory=/home/YOU/tgmerger
-ExecStart=/home/YOU/tgmerger/.venv/bin/python -m tgmerger
+WorkingDirectory=/home/YOU/telegram-toolkit
+ExecStart=/home/YOU/telegram-toolkit/.venv/bin/python -m tgmerger
 Restart=on-failure
 User=YOU
 
@@ -170,7 +185,7 @@ as a member that can send media. Private and public chats work the same way.
 
 **3. Connect your agent.** For Claude Code (use full paths):
 ```bash
-claude mcp add telegram-poster -- /full/path/tgmerger/.venv/bin/python -m tgmerger.poster --env /full/path/tgmerger/.env
+claude mcp add telegram-poster -- /full/path/telegram-toolkit/.venv/bin/python -m tgmerger.poster --env /full/path/telegram-toolkit/.env
 ```
 Other MCP clients: copy [.mcp.json.example](.mcp.json.example) and fix the paths.
 
@@ -223,10 +238,17 @@ block forwarding, and the bot won't try to get around that.
 **A merged video glitches at a join.** Set `MERGE_MODE=safe` in `.env` and merge
 again. It's slower, but every part is converted to the same format.
 
-**Is anything sent anywhere else?** No. The bot only talks to Telegram. There's no
-telemetry, no ads and no branding added to your videos.
+**Is anything sent anywhere else?** The bot and the poster only talk to Telegram. There's
+no telemetry, no ads and no branding added to your videos. If you use the poster, your AI
+agent sees what you ask it and what the tools return, such as titles, file paths and post
+links. Whatever your agent's provider does with that is up to that provider.
+
+**The agent says the bot can't post in a channel.** Add the bot to that channel as an admin
+with "Post messages", then ask again.
 
 ## မြန်မာ
+
+**Telegram Toolkit** မှာ tool နှစ်ခု ပါပါတယ်: ဗီဒီယိုပေါင်းတဲ့ bot နဲ့ AI agent က channel/group တွေထဲ ဗီဒီယိုတင်ပေးနိုင်တဲ့ MCP server ပါ။
 
 ဒီ bot က Telegram channel တွေက ဗီဒီယိုအပိုင်းတွေကို ဗီဒီယိုတစ်ခုတည်း အဖြစ်
 ပေါင်းပေးတဲ့ အခမဲ့ open-source bot ဖြစ်ပါတယ်။ ကိုယ့်ကွန်ပျူတာပေါ်မှာ run ရပါတယ်။
