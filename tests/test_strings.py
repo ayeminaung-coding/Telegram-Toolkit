@@ -12,7 +12,7 @@ REQUIRED = {
     "err_missing", "language_prompt", "language_set", "btn_language", "btn_back",
     "guide_home", "guide_merge", "guide_order", "guide_problems", "guide_commands",
     "guide_admin", "btn_g_merge", "btn_g_order", "btn_g_problems", "btn_g_commands",
-    "btn_g_admin",
+    "btn_g_admin", "btn_g_post", "guide_post", "guide_home_admin",
 }
 
 

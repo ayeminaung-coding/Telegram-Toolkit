@@ -73,6 +73,22 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_g_problems": "🛠 Problems",
         "btn_g_commands": "⌨️ Commands",
         "btn_g_admin": "👑 Admin",
+        "btn_g_post": "📢 Posting",
+        "guide_home_admin": "\n\n📢 **New:** post videos to your channels and groups with an AI agent. Tap 📢 Posting.",
+        "guide_post": (
+            "📢 **Post videos to channels and groups**\n\n"
+            "🤖 An AI agent (like Claude Code) on the computer running this bot can post your "
+            "video files to channels and groups, with a title and description.\n\n"
+            "1️⃣ Make this bot an admin of the channel with ✍️ Post messages (in a group: a "
+            "member that can send media). Private and public chats both work.\n"
+            "2️⃣ Connect the agent once: see \"Post videos with an AI agent (MCP)\" in the "
+            "README.\n"
+            "3️⃣ Ask the agent, for example: \"Save @mychannel as drama, then post "
+            "/home/me/ep1.mp4 to drama with the title Episode 1\"\n\n"
+            "🔒 **Private channel:** give a link to any post in it (Copy Post Link).\n"
+            "📏 **Limits:** title + description up to 1024 characters, files up to 2 GB.\n"
+            "✏️ The agent can also edit, delete and list the posts it made."
+        ),
         "guide_home": (
             "👋 **Welcome!** I join video parts into one full video. 🎬\n\n"
             "🚀 **Quick start**\n"
@@ -182,6 +198,22 @@ STRINGS: dict[str, dict[str, str]] = {
         "btn_g_problems": "🛠 ပြဿနာများ",
         "btn_g_commands": "⌨️ Commands",
         "btn_g_admin": "👑 Admin",
+        "btn_g_post": "📢 Channel တင်ရန်",
+        "guide_home_admin": "\n\n📢 **အသစ်:** AI agent နဲ့ ကိုယ့် channel နဲ့ group တွေထဲ ဗီဒီယိုတင်လို့ ရပါပြီ။ 📢 Channel တင်ရန် ကိုနှိပ်ပါ။",
+        "guide_post": (
+            "📢 **Channel နဲ့ Group ထဲ ဗီဒီယိုတင်ခြင်း**\n\n"
+            "🤖 ဒီ bot run ထားတဲ့ ကွန်ပျူတာပေါ်က AI agent (Claude Code လို) က ဗီဒီယိုဖိုင်တွေကို "
+            "ခေါင်းစဉ်နဲ့ ဖော်ပြချက်တွေပါ channel နဲ့ group တွေထဲ တင်ပေးနိုင်ပါတယ်။\n\n"
+            "1️⃣ ဒီ bot ကို channel မှာ ✍️ Post messages ခွင့်ပါတဲ့ admin အဖြစ် ထည့်ပါ (group မှာဆို "
+            "media ပို့ခွင့်ရှိတဲ့ member)။ Private ရော public ရော ရပါတယ်။\n"
+            "2️⃣ Agent ကို တစ်ခါပဲ ချိတ်ရပါမယ်: README ထဲက \"Post videos with an AI agent (MCP)\" "
+            "အပိုင်းကို ကြည့်ပါ။\n"
+            "3️⃣ Agent ကို ခိုင်းပါ၊ ဥပမာ: \"@mychannel ကို drama အဖြစ် သိမ်းပြီး "
+            "/home/me/ep1.mp4 ကို Episode 1 ခေါင်းစဉ်နဲ့ drama ထဲ တင်ပါ\"\n\n"
+            "🔒 **Private channel:** အဲ့ဒီ channel ထဲက post တစ်ခုရဲ့ link (Copy Post Link) ကို ပေးပါ။\n"
+            "📏 **ကန့်သတ်ချက်:** ခေါင်းစဉ် + ဖော်ပြချက် စာလုံး 1024 အထိ၊ ဖိုင် 2 GB အထိ။\n"
+            "✏️ Agent က သူတင်ထားတဲ့ post တွေကို ပြင်၊ ဖျက်၊ စာရင်းကြည့်လို့လည်း ရပါတယ်။"
+        ),
         "guide_home": (
             "👋 **မင်္ဂလာပါ!** ဗီဒီယိုအပိုင်းတွေကို ဗီဒီယိုတစ်ခုတည်းအဖြစ် ပေါင်းပေးပါတယ်။ 🎬\n\n"
             "🚀 **အမြန်စတင်နည်း**\n"

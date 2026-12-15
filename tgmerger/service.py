@@ -23,7 +23,8 @@ from tgmerger.strings import LANGUAGES, t
 
 log = logging.getLogger(__name__)
 MB = 1024 * 1024
-GUIDE_PAGES = ("home", "merge", "order", "problems", "commands", "admin")
+GUIDE_PAGES = ("home", "merge", "order", "problems", "commands", "admin", "post")
+ADMIN_PAGES = ("admin", "post")
 
 
 @dataclass
@@ -246,17 +247,21 @@ class BotService:
 
     def _guide(self, user_id: int, page: str, edit: bool = False, prefix: str = "") -> Reply:
         """A guide page: the home page has topic buttons, every other page a Back button."""
-        if page not in GUIDE_PAGES or (page == "admin" and not is_admin(user_id, self.cfg)):
+        admin = is_admin(user_id, self.cfg)
+        if page not in GUIDE_PAGES or (page in ADMIN_PAGES and not admin):
             return Reply()
         text = prefix + self._t(user_id, f"guide_{page}")
+        if page == "home" and admin:  # the admin line goes above the closing "tap a topic" line
+            head, _, tail = text.rpartition("\n\n")
+            text = head + self._t(user_id, "guide_home_admin") + "\n\n" + tail
         if page != "home":
             return Reply(text=text, buttons=[[(self._t(user_id, "btn_back"), "guide:home")]],
                          edit=edit)
         b = lambda key, data: (self._t(user_id, key), data)  # noqa: E731
         buttons = [[b("btn_g_merge", "guide:merge"), b("btn_g_order", "guide:order")],
                    [b("btn_g_problems", "guide:problems"), b("btn_g_commands", "guide:commands")]]
-        if is_admin(user_id, self.cfg):
-            buttons.append([b("btn_g_admin", "guide:admin")])
+        if admin:
+            buttons.append([b("btn_g_post", "guide:post"), b("btn_g_admin", "guide:admin")])
         buttons.append([b("btn_language", "lang")])
         return Reply(text=text, buttons=buttons, edit=edit)
 

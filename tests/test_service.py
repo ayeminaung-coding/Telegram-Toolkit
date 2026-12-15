@@ -412,6 +412,24 @@ async def test_help_opens_guide_menu(svc, db, fake_port):
     assert "guide:admin" in datas((await admin.on_help(9)).buttons)
 
 
+async def test_admin_guide_shows_posting(svc, db, fake_port):
+    admin = make_svc(db, fake_port)
+    home = await admin.on_help(9)
+    assert "guide:post" in datas(home.buttons)
+    assert "📢" in home.text
+    assert home.text.rstrip().endswith("Tap a topic to learn more.")
+    page = await admin.on_callback(9, "guide:post", chat_id=9)
+    assert "Post messages" in page.text and "1024" in page.text
+    assert datas(page.buttons) == ["guide:home"]
+
+
+async def test_member_guide_hides_posting(svc):
+    home = await svc.on_help(1)
+    assert "guide:post" not in datas(home.buttons)
+    assert "📢" not in home.text
+    assert (await svc.on_callback(1, "guide:post", chat_id=1)).text is None
+
+
 async def test_guide_page_edits_in_place_with_back(svc):
     r = await svc.on_callback(1, "guide:merge", chat_id=1)
     assert r.edit and "How to merge" in r.text
