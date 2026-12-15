@@ -189,6 +189,35 @@ claude mcp add telegram-poster -- /full/path/telegram-toolkit/.venv/bin/python -
 ```
 Other MCP clients: copy [.mcp.json.example](.mcp.json.example) and fix the paths.
 
+**Apps that connect with a URL and a token** (web or cloud AI apps) can't start a program
+on your computer, so run the server as a small web server instead:
+
+1. Add a long random token to `.env` (the server prints one for you if it's missing):
+   ```
+   POSTER_TOKEN=paste-a-long-random-string-here
+   ```
+2. Start it. With Docker, `docker compose up -d --build` already runs it next to the merger
+   bot as the `poster` service, and it restarts after reboots. It can read videos under your
+   home folder (read-only) at their usual paths; set `VIDEOS_DIR` to limit it to one folder.
+   Without Docker, run it and leave it running:
+   ```bash
+   .venv/bin/python -m tgmerger.poster --env /full/path/telegram-toolkit/.env --http
+   ```
+   Either way it listens on `http://127.0.0.1:8765/mcp` on this computer only.
+3. Give it a public HTTPS address. With [Tailscale](https://tailscale.com) (free, no card):
+   ```bash
+   tailscale funnel --bg 8765
+   ```
+   It prints an address like `https://your-pc.your-tailnet.ts.net`. Turn it off with
+   `tailscale funnel --https=443 off`.
+4. In the AI app, add a custom MCP server with:
+   - **URL:** `https://your-pc.your-tailnet.ts.net/mcp`
+   - **Token:** your `POSTER_TOKEN`. It's sent as the header `Authorization: Bearer <token>`.
+
+Anyone with the URL and token can post as your bot to your saved chats and upload video
+files from your computer, so keep the token secret. If it leaks, change it in `.env` and
+restart. The AI app only works while your computer and the server are on.
+
 **4. Ask for what you want**, for example:
 > Save @mychannel as drama. Then post /home/me/videos/ep1.mp4 to drama with the title
 > "Episode 1" and the description "The finale 🎬".

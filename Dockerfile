@@ -7,7 +7,7 @@ RUN apt-get update \
 WORKDIR /app
 COPY pyproject.toml README.md LICENSE ./
 COPY tgmerger ./tgmerger
-RUN pip install --no-cache-dir .
+RUN pip install --no-cache-dir ".[mcp]"
 
 RUN useradd --create-home --uid 1000 bot \
     && mkdir -p /app/data /app/downloads \

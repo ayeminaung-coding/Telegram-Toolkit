@@ -1,6 +1,7 @@
-"""Entry point: python -m tgmerger.poster --env /absolute/path/.env
+"""Entry point: python -m tgmerger.poster --env /absolute/path/.env [--http]
 
-Runs the MCP server over stdio. stdout belongs to the MCP protocol: everything else goes to
+Runs the MCP server over stdio, or with --http as a web server at /mcp that needs
+POSTER_TOKEN. In stdio mode stdout belongs to the MCP protocol: everything else goes to
 stderr.
 """
 
@@ -32,10 +33,18 @@ def _env_with_paths(env_path: Path) -> dict[str, str]:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tgmerger.poster",
                                      description="MCP server that posts videos to Telegram.")
-    parser.add_argument("--env", default=".env", help="path to the bot's .env file")
+    parser.add_argument("--env", default=None,
+                        help="path to the bot's .env file (default ./.env; settings already "
+                             "in the environment, as in Docker, are used too)")
+    parser.add_argument("--http", action="store_true",
+                        help="serve over HTTP at /mcp (needs POSTER_TOKEN) instead of stdio")
+    parser.add_argument("--host", default="127.0.0.1",
+                        help="address to listen on with --http (default 127.0.0.1)")
+    parser.add_argument("--port", type=int, default=8765,
+                        help="port to listen on with --http (default 8765)")
     args = parser.parse_args(argv)
-    env_path = Path(args.env)
-    if not env_path.is_file():
+    env_path = Path(args.env or ".env")
+    if args.env and not env_path.is_file():
         print(f"No .env file at {env_path.resolve()}. Pass --env /absolute/path/.env",
               file=sys.stderr)
     load_dotenv(env_path)
@@ -46,6 +55,14 @@ def main(argv: list[str] | None = None) -> int:
         for line in str(e).splitlines():
             print(f"  - {line}", file=sys.stderr)
         return 2
+    token = os.environ.get("POSTER_TOKEN", "").strip()
+    if args.http:
+        from tgmerger.poster.http import new_token, token_problem
+        problem = token_problem(token)
+        if problem:
+            print(f"{problem} Add this line to {env_path.resolve()} and start again:\n\n"
+                  f"POSTER_TOKEN={new_token()}\n", file=sys.stderr)
+            return 2
     missing = check_binaries()
     if missing:
         print(f"Missing: {', '.join(missing)}. Install ffmpeg: see README.", file=sys.stderr)
@@ -80,7 +97,18 @@ def main(argv: list[str] | None = None) -> int:
             await client.disconnect()
             store.close()
 
-    create_server(lambda: service, lifespan=lifespan).run("stdio")
+    server = create_server(lambda: service, lifespan=lifespan)
+    if not args.http:
+        server.run("stdio")
+        return 0
+
+    import uvicorn
+
+    from tgmerger.poster.http import PATH, build_app
+    print(f"MCP server at http://{args.host}:{args.port}{PATH} (token required)",
+          file=sys.stderr)
+    uvicorn.run(build_app(server, token), host=args.host, port=args.port,
+                log_level="warning")
     return 0
 
 
