@@ -65,3 +65,16 @@ def test_main_bad_env_exits_2(tmp_path, capsys, monkeypatch):
     out = capsys.readouterr()
     assert "API_ID is required" in out.err
     assert out.out == ""
+
+
+async def test_unexpected_telegram_error_is_readable(poster, fake_tg):
+    from telethon import errors
+
+    async def private(*a):
+        raise errors.ChannelPrivateError(request=None)
+    fake_tg.edit_caption = private
+    async with Client(create_server(lambda: poster)) as client:
+        result = await client.call_tool("edit_post", {"chat": "@pubchan", "message_id": 5,
+                                                      "title": "T"})
+    assert result.is_error
+    assert "Telegram refused the request" in text_of(result) and "private" in text_of(result)

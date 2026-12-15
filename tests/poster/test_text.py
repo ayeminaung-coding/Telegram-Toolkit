@@ -53,3 +53,15 @@ def test_post_link():
     assert post_link(ChatInfo(-1001, "x", "channel", "pub"), 7) == "https://t.me/pub/7"
     assert post_link(ChatInfo(-1001234567890, "x", "channel", None), 7) == "https://t.me/c/1234567890/7"
     assert post_link(ChatInfo(-4567, "x", "group", None), 7) is None
+
+
+@pytest.mark.parametrize("desc,visible", [
+    ("Behind the scenes of R&D", "Behind the scenes of R&D"),
+    ("see https://x.com/?a=1&b=2", "see https://x.com/?a=1&b=2"),
+    ("rated 5 <", "rated 5 <"),
+    ("AT&T &amp; co", "AT&T & co"),
+    ("<i>Ep</i> 1 & 2", "Ep 1 & 2"),
+])
+def test_description_text_is_never_lost(desc, visible):
+    text, _ = tl_html.parse(build_caption(None, desc))
+    assert text == visible

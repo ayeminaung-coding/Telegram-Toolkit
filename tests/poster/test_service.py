@@ -126,3 +126,14 @@ async def test_edit_post_long_caption_not_sent(poster, fake_tg):
 def test_remove_unknown_chat_raises(poster):
     with pytest.raises(PosterError):
         poster.remove_chat("nope")
+
+
+@requires_ffmpeg
+async def test_post_video_rejects_image(poster, fake_tg, tmp_path):
+    import subprocess
+    img = tmp_path / "cover.jpg"
+    subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i",
+                    "testsrc=size=320x240", "-frames:v", "1", str(img)], check=True)
+    with pytest.raises(PosterError, match="not a video"):
+        await poster.post_video("@pubchan", str(img))
+    assert fake_tg.sent == []

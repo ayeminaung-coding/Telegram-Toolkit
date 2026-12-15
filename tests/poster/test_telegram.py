@@ -151,3 +151,12 @@ async def test_delete_missing_message_raises():
     c.delete_messages.return_value = [SimpleNamespace(pts_count=0)]
     with pytest.raises(PosterError, match="not found"):
         await TelethonPoster(c).delete(-100, 5)
+
+
+async def test_long_flood_wait_is_poster_error_without_retry():
+    c = Client()
+    c.send_file.side_effect = errors.FloodWaitError(request=None, capture=600)
+    with pytest.raises(PosterError, match="600"):
+        await TelethonPoster(c).send_video(-100, Path("/v.mp4"), "", 1.0, 1, 1, None, False,
+                                           False, None)
+    assert c.send_file.await_count == 1

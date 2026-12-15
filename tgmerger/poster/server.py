@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import Callable
 
+from telethon import errors
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
@@ -28,6 +29,11 @@ def create_server(get_service: Callable[[], PosterService], lifespan=None) -> MC
             return await make(get_service())
         except PosterError as e:
             raise ToolError(str(e)) from None
+        except errors.RPCError as e:
+            raise ToolError(f"Telegram refused the request: {e}") from None
+        except (ConnectionError, OSError) as e:
+            raise ToolError(f"Couldn't reach Telegram ({e}). Check the internet "
+                            "connection and try again.") from None
 
     @mcp.tool()
     async def add_chat(chat: str, name: str) -> dict:

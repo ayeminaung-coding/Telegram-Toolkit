@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import logging
 from pathlib import Path
 
@@ -42,11 +41,13 @@ class TelethonPoster:
         self.client = client
 
     async def _retry(self, make):
+        """Telethon already sleeps through short flood waits (60 s or less); a longer one
+        is reported instead of hanging the agent and re-sending the whole file."""
         try:
             return await make()
         except errors.FloodWaitError as e:
-            await asyncio.sleep(e.seconds + 1)
-            return await make()
+            raise PosterError(f"Telegram asks the bot to wait {e.seconds} seconds before "
+                              "sending more. Try again later.") from None
 
     async def _entity(self, chat_id: int):
         """The chat entity. Bots may fetch channels they belong to with access_hash 0,

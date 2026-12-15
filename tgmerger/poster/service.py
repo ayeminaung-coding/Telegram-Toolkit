@@ -20,6 +20,8 @@ log = logging.getLogger(__name__)
 
 UploadProgress = Callable[[int, int], "Awaitable[None] | None"]
 
+IMAGE_CODECS = frozenset({"mjpeg", "png", "bmp", "webp", "tiff", "jpegls"})
+
 ADMIN_HINT = ("Add it as an admin with 'Post messages' (channel) "
               "or let it send media (group).")
 
@@ -102,6 +104,9 @@ class PosterService:
             info = await probe(path)
         except ValueError:
             raise PosterError(f"{path.name} is not a video ffprobe can read.") from None
+        if info.video.codec in IMAGE_CODECS:
+            raise PosterError(f"{path.name} is not a video (it's a picture or audio with a "
+                              "cover image).")
         chat_info = await self._chat(chat)
         if not await self.tg.can_post(chat_info.chat_id):
             raise PosterError(f"The bot can't post in {chat_info.title}. {ADMIN_HINT}")

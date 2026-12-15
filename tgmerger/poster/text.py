@@ -13,6 +13,10 @@ from tgmerger.poster import PosterError
 CAPTION_LIMIT = 1024
 
 _USERNAME = re.compile(r"^[A-Za-z][A-Za-z0-9_]{3,31}$")
+# A "&" that doesn't start an entity, and a "<" that doesn't start a tag: Telethon's HTML
+# parser never flushes its buffer, so text after them would silently vanish.
+_BARE_AMP = re.compile(r"&(?!(?:[A-Za-z][A-Za-z0-9]*|#\d+|#x[0-9A-Fa-f]+);)")
+_BARE_LT = re.compile(r"<(?![A-Za-z/!])")
 _LINK = re.compile(r"^(?:https?://)?(?:www\.)?(?:t\.me|telegram\.me)/(.+)$", re.IGNORECASE)
 
 
@@ -38,7 +42,7 @@ def build_caption(title: str | None, description: str | None) -> str:
     if title:
         parts.append(f"<b>{html.escape(title, quote=False)}</b>")
     if description:
-        parts.append(description)
+        parts.append(_BARE_LT.sub("&lt;", _BARE_AMP.sub("&amp;", description)))
     return "\n\n".join(parts)
 
 
