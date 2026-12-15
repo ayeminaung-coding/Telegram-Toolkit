@@ -213,3 +213,24 @@ async def test_send_video_into_topic_replies_to_it():
     await TelethonPoster(c).send_video(-100, Path("/v.mp4"), "", 1.0, 1, 1, None, False,
                                        False, None, topic_id=45)
     assert c.send_file.call_args.kwargs["reply_to"] == 45
+
+
+def emoji_doc(doc_id, alt):
+    return SimpleNamespace(id=doc_id, attributes=[
+        types.DocumentAttributeImageSize(w=100, h=100),
+        types.DocumentAttributeCustomEmoji(alt=alt, stickerset=types.InputStickerSetEmpty())])
+
+
+async def test_topic_icons_fetched_once_and_sent_with_topic():
+    c = Client()
+    c.reply = SimpleNamespace(documents=[emoji_doc(5001, "🎬"), emoji_doc(5002, "⚡️")])
+    tp = TelethonPoster(c)
+    assert await tp.topic_icons() == {"🎬": 5001, "⚡️": 5002}
+    assert await tp.topic_icons() == {"🎬": 5001, "⚡️": 5002}
+    assert len(c.requests) == 1
+    assert isinstance(c.requests[0].stickerset, types.InputStickerSetEmojiDefaultTopicIcons)
+    c.get_entity.return_value = forum()
+    c.reply = types.Updates(updates=[], users=[], chats=[], date=None, seq=0)
+    with pytest.raises(PosterError):
+        await tp.create_topic(-1001234567890, "Ep 1", 5001)
+    assert c.requests[-1].icon_emoji_id == 5001

@@ -59,14 +59,21 @@ def create_server(get_service: Callable[[], PosterService], lifespan=None) -> MC
         return await run(lambda s: _async(s.remove_chat(name)))
 
     @mcp.tool()
-    async def create_topic(chat: str, title: str) -> dict:
+    async def create_topic(chat: str, title: str, icon: str = "") -> dict:
         """Create a topic in a group that has Topics turned on, and remember it.
 
         chat: a saved short name, @username, t.me link, chat ID or private post link.
         title: the topic's name, up to 128 characters.
+        icon: optional emoji shown as the topic's icon, like 🎬. Only Telegram's topic icons
+        are allowed (see list_topic_icons); leave empty for the default colored icon.
         The bot must be an admin with 'Manage topics'. Returns topic_id and a link.
         """
-        return await run(lambda s: s.create_topic(chat, title))
+        return await run(lambda s: s.create_topic(chat, title, _none(icon)))
+
+    @mcp.tool()
+    async def list_topic_icons() -> list[str]:
+        """The emoji Telegram allows as topic icons, for create_topic's icon."""
+        return await run(lambda s: s.list_topic_icons())
 
     @mcp.tool()
     async def add_topic(chat: str, topic: str) -> dict:

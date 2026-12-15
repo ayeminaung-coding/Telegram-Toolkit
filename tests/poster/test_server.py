@@ -5,7 +5,7 @@ from tests.conftest import make_clip, requires_ffmpeg
 from tgmerger.poster.server import create_server
 
 TOOLS = {"add_chat", "list_chats", "remove_chat", "post_video", "edit_post", "delete_post",
-         "list_posts", "create_topic", "add_topic", "list_topics"}
+         "list_posts", "create_topic", "add_topic", "list_topics", "list_topic_icons"}
 
 
 def text_of(result) -> str:

@@ -40,6 +40,7 @@ def _not_found_message(what) -> str:
 class TelethonPoster:
     def __init__(self, client: TelegramClient):
         self.client = client
+        self._icons: dict[str, int] | None = None
 
     async def _retry(self, make):
         """Telethon already sleeps through short flood waits (60 s or less); a longer one
@@ -117,12 +118,26 @@ class TelethonPoster:
             raise PosterError(f"Topic {topic_id} was deleted.") from None
         return msg.id
 
-    async def create_topic(self, chat_id: int, title: str) -> int:
+    async def topic_icons(self) -> dict[str, int]:
+        if self._icons is None:
+            res = await self._retry(lambda: self.client(functions.messages.GetStickerSetRequest(
+                types.InputStickerSetEmojiDefaultTopicIcons(), hash=0)))
+            icons: dict[str, int] = {}
+            for doc in res.documents:
+                for attr in doc.attributes:
+                    if isinstance(attr, types.DocumentAttributeCustomEmoji):
+                        icons.setdefault(attr.alt, doc.id)
+            self._icons = icons
+        return self._icons
+
+    async def create_topic(self, chat_id: int, title: str,
+                           icon_emoji_id: int | None = None) -> int:
         entity = await self._entity(chat_id)
         try:
             updates = await self._retry(lambda: self.client(
                 functions.messages.CreateForumTopicRequest(
-                    peer=entity, title=title, random_id=secrets.randbits(63))))
+                    peer=entity, title=title, icon_emoji_id=icon_emoji_id,
+                    random_id=secrets.randbits(63))))
         except errors.ChannelForumMissingError:
             raise PosterError(f"That group doesn't have topics turned on. {TOPICS_HINT}") from None
         except (errors.ChatAdminRequiredError, errors.ChatWriteForbiddenError,

@@ -49,8 +49,11 @@ class FakeTelegram:
     async def delete(self, chat_id, message_id):
         self.calls.append(("delete", chat_id, message_id))
 
-    async def create_topic(self, chat_id, title):
-        self.calls.append(("create_topic", chat_id, title))
+    async def topic_icons(self):
+        return {"🎬": 5001, "⚡️": 5002}
+
+    async def create_topic(self, chat_id, title, icon_emoji_id=None):
+        self.calls.append(("create_topic", chat_id, title, icon_emoji_id))
         topic_id = 100 + len(self.topics)
         self.topics[topic_id] = title
         return topic_id

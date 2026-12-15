@@ -141,7 +141,8 @@ async def test_post_video_rejects_image(poster, fake_tg, tmp_path):
 
 async def test_create_topic_saves_and_links(poster, fake_tg):
     result = await poster.create_topic("-1003", "  Episode 1 ")
-    assert ("create_topic", -1003, "Episode 1") in fake_tg.calls
+    assert ("create_topic", -1003, "Episode 1", None) in fake_tg.calls
+    assert result["icon"] is None
     assert result["title"] == "Episode 1"
     assert result["link"] == f"https://t.me/c/3/{result['topic_id']}"
     assert [t["title"] for t in await poster.list_topics("-1003")] == ["Episode 1"]
@@ -187,3 +188,18 @@ async def test_post_video_topic_refusals_send_nothing(poster, fake_tg, clip):
     with pytest.raises(PosterError, match="channel"):
         await poster.post_video("@pubchan", str(clip), topic="5")
     assert fake_tg.sent == []
+
+
+@pytest.mark.parametrize("icon, doc_id, shown", [("🎬", 5001, "🎬"), ("⚡", 5002, "⚡️"),
+                                                ("⚡️", 5002, "⚡️")])
+async def test_create_topic_with_icon(poster, fake_tg, icon, doc_id, shown):
+    result = await poster.create_topic("-1003", "Ep 1", icon=f" {icon} ")
+    assert ("create_topic", -1003, "Ep 1", doc_id) in fake_tg.calls
+    assert result["icon"] == shown
+
+
+async def test_create_topic_unknown_icon_lists_allowed(poster, fake_tg):
+    with pytest.raises(PosterError, match="🐱 can't be a topic icon.*🎬 ⚡️"):
+        await poster.create_topic("-1003", "Ep 1", icon="🐱")
+    assert not any(c[0] == "create_topic" for c in fake_tg.calls)
+    assert await poster.list_topic_icons() == ["🎬", "⚡️"]

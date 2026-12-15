@@ -226,11 +226,15 @@ For a **private channel**, use a link to any of its posts (right-click a post �
 **Copy Post Link**, like `https://t.me/c/1234567890/5`) or its ID (`-1001234567890`).
 
 **Tools the agent gets:** `add_chat`, `list_chats`, `remove_chat`, `post_video`,
-`edit_post`, `delete_post`, `list_posts`, `create_topic`, `add_topic`, `list_topics`.
+`edit_post`, `delete_post`, `list_posts`, `create_topic`, `add_topic`, `list_topics`,
+`list_topic_icons`.
 
 **Groups with topics.** Turn on **Topics** in the group's settings and make the bot an admin
 with **Manage topics**. Then you can ask, for example:
-> Create a topic "Episode 1" in forum, then post /home/me/videos/ep1.mp4 into it.
+> Create a topic "Episode 1" with the 🎬 icon in forum, then post /home/me/videos/ep1.mp4 into it.
+
+Topic icons must be one of Telegram's topic emoji (📺 🎬 🔥 ⭐️ and about 100 more); the agent
+can see them all with `list_topic_icons`.
 
 Telegram doesn't let bots list a group's topics. The agent knows the topics it created,
 plus any you give it with a topic link (**Copy link** on the topic, like

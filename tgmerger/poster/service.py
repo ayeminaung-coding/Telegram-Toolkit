@@ -47,7 +47,11 @@ class PosterTelegram(Protocol):
 
     async def delete(self, chat_id: int, message_id: int) -> None: ...
 
-    async def create_topic(self, chat_id: int, title: str) -> int:
+    async def topic_icons(self) -> dict[str, int]:
+        """Emoji Telegram allows as topic icons, mapped to their custom-emoji IDs."""
+
+    async def create_topic(self, chat_id: int, title: str,
+                           icon_emoji_id: int | None = None) -> int:
         """Create a forum topic and return its ID."""
 
     async def topic_title(self, chat_id: int, topic_id: int) -> str:
@@ -57,6 +61,11 @@ class PosterTelegram(Protocol):
 def _chat_dict(name: str, info: ChatInfo) -> dict:
     return {"name": name, "chat_id": info.chat_id, "title": info.title, "kind": info.kind,
             "username": info.username}
+
+
+def _plain_emoji(s: str) -> str:
+    """Emoji without the variation selector, so ⚡ and ⚡️ compare equal."""
+    return s.replace("\ufe0f", "").strip()
 
 
 class PosterService:
@@ -98,11 +107,25 @@ class PosterService:
                               "Topics turned on.")
         return info
 
+    async def list_topic_icons(self) -> list[str]:
+        return list(await self.tg.topic_icons())
+
+    async def _icon_id(self, icon: str | None) -> tuple[str, int] | None:
+        icon = _plain_emoji(icon or "")
+        if not icon:
+            return None
+        icons = await self.tg.topic_icons()
+        for emoji, doc_id in icons.items():
+            if _plain_emoji(emoji) == icon:
+                return emoji, doc_id
+        raise PosterError(f"{icon} can't be a topic icon. Telegram allows only these: "
+                          f"{' '.join(icons)}")
+
     def _topic_dict(self, info: ChatInfo, topic_id: int, title: str) -> dict:
         return {"chat": info.title, "chat_id": info.chat_id, "topic_id": topic_id,
                 "title": title, "link": topic_link(info, topic_id)}
 
-    async def create_topic(self, chat: str, title: str) -> dict:
+    async def create_topic(self, chat: str, title: str, icon: str | None = None) -> dict:
         title = (title or "").strip()
         if not title:
             raise PosterError("Give the topic a title.")
@@ -110,9 +133,10 @@ class PosterService:
             raise PosterError(f"Topic titles can be at most {TOPIC_TITLE_LIMIT} characters "
                               f"(this one is {len(title)}).")
         info = await self._group(chat)
-        topic_id = await self.tg.create_topic(info.chat_id, title)
+        found = await self._icon_id(icon)
+        topic_id = await self.tg.create_topic(info.chat_id, title, found[1] if found else None)
         self.store.save_topic(info.chat_id, topic_id, title)
-        return self._topic_dict(info, topic_id, title)
+        return {**self._topic_dict(info, topic_id, title), "icon": found[0] if found else None}
 
     async def add_topic(self, chat: str, topic: str) -> dict:
         info = await self._group(chat)
