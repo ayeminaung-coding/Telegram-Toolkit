@@ -151,6 +151,43 @@ on** → action **Start a program**:
 - Arguments: `-m tgmerger`
 - Start in: your project folder
 
+## Post videos with an AI agent (MCP)
+
+This project also includes a small **MCP server**. It lets an AI agent, such as Claude Code,
+post videos from your computer to your Telegram channels and groups through your bot,
+with a title and description. It runs next to the merger bot (Docker or not), uses its
+own login (`data/poster.session`), and doesn't change how merging works.
+
+**1. Install** (in the project folder, outside Docker):
+```bash
+python3 -m venv .venv && . .venv/bin/activate
+pip install ".[mcp]"
+```
+
+**2. Let the bot post.** Add your bot to each channel as an **admin with "Post messages"**
+(and "Edit"/"Delete messages" if you want the agent to change posts). In a group, add it
+as a member that can send media. Private and public chats work the same way.
+
+**3. Connect your agent.** For Claude Code (use full paths):
+```bash
+claude mcp add telegram-poster -- /full/path/tgmerger/.venv/bin/python -m tgmerger.poster --env /full/path/tgmerger/.env
+```
+Other MCP clients: copy [.mcp.json.example](.mcp.json.example) and fix the paths.
+
+**4. Ask for what you want**, for example:
+> Save @mychannel as drama. Then post /home/me/videos/ep1.mp4 to drama with the title
+> "Episode 1" and the description "The finale 🎬".
+
+For a **private channel**, use a link to any of its posts (right-click a post →
+**Copy Post Link**, like `https://t.me/c/1234567890/5`) or its ID (`-1001234567890`).
+
+**Tools the agent gets:** `add_chat`, `list_chats`, `remove_chat`, `post_video`,
+`edit_post`, `delete_post`, `list_posts`.
+
+**Limits:** title plus description up to 1024 characters; files up to `MAX_UPLOAD_MB`
+(default 1950 MB); no scheduled posts (Telegram doesn't allow bots to schedule); the bot
+can only post where you added it.
+
 ## Commands
 
 | Command | Who | What it does |
@@ -204,6 +241,8 @@ telemetry, no ads and no branding added to your videos.
 **အသုံးပြုပုံ:** ဗီဒီယိုအပိုင်းတွေကို အစဉ်လိုက် forward လုပ်ပါ (အပိုင်းတိုင်းမှာ 👍 ပြပါမယ်)၊ ပြီးရင် `/merge` ပို့ပါ။
 
 **Commands:** `/help` လမ်းညွှန် · `/language` ဘာသာစကား · `/merge` ပေါင်းမယ် · `/list` စောင့်နေတဲ့ ဗီဒီယိုများ · `/cancel` ရပ်မယ်/ဖျက်မယ် · `/status` အခြေအနေ · `/myid` ကိုယ့် ID · `/allow` `/deny` `/users` (admin အတွက်)
+
+**AI agent နဲ့ ဗီဒီယိုတင်ခြင်း (MCP):** bot ကို channel မှာ admin ("Post messages") အဖြစ် ထည့်ပါ၊ `pip install ".[mcp]"` run ပြီး အပေါ်က "Post videos with an AI agent (MCP)" အပိုင်းအတိုင်း ချိတ်ပါ။ ပြီးရင် agent ကို ဗီဒီယိုဖိုင်၊ ခေါင်းစဉ်နဲ့ ဖော်ပြချက်ပေးပြီး channel/group ထဲ တင်ခိုင်းလို့ရပါတယ်။
 
 ## License
 
